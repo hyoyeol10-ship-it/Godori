@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f0725" />
+  <title>고돌이의 새벽 3시</title>
+  <style>
+    * {
+      margin: 0; padding: 0; box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: #0a0518;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+                   "Malgun Gothic", "Segoe UI", sans-serif;
+      touch-action: none;
+      overscroll-behavior: none;
+      position: fixed;
+      inset: 0;
+    }
+    #game {
+      display: block;
+      position: absolute;
+      top: 0; left: 0;
+      touch-action: none;
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      z-index: 10;
+      padding-top: calc(24px + env(safe-area-inset-top, 0px));
+      padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    }
+    .overlay.hidden { display: none; }
+    .panel {
+      background: rgba(15, 8, 32, 0.9);
+      border: 2px solid rgba(255, 210, 100, 0.4);
+      border-radius: 22px;
+      padding: 28px 24px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5),
+                  0 0 40px rgba(255, 184, 77, 0.12) inset;
+    }
+    .cat-shame {
+      font-size: 68px;
+      line-height: 1;
+      margin-bottom: 6px;
+      animation: float 2.4s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50%     { transform: translateY(-8px) rotate(3deg); }
+    }
+    .title {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #ffcb6b, #f778ba);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+    .subtitle {
+      font-size: 14px;
+      opacity: 0.75;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+    .instructions {
+      text-align: left;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 20px;
+      font-size: 13.5px;
+      line-height: 1.7;
+    }
+    .instructions .row {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .instructions .icon {
+      font-size: 18px; width: 22px; text-align: center; flex-shrink: 0;
+    }
+    .btn {
+      background: linear-gradient(135deg, #ffb84d, #ff6a95);
+      color: #1a0e2e;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 24px;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+      font-family: inherit;
+      box-shadow: 0 8px 22px rgba(255, 106, 149, 0.35);
+      transition: transform 0.12s, opacity 0.12s;
+    }
+    .btn:active { transform: scale(0.96); opacity: 0.92; }
+    .final-score {
+      font-size: 46px;
+      font-weight: 900;
+      color: #ffd76e;
+      line-height: 1;
+      margin: 8px 0 4px;
+      text-shadow: 0 0 22px rgba(255, 215, 110, 0.4);
+    }
+    .final-label {
+      font-size: 12px;
+      opacity: 0.6;
+      margin-bottom: 8px;
+      letter-spacing: 2px;
+    }
+    .cat-line {
+      font-size: 15px;
+      color: #ffcb6b;
+      font-style: italic;
+      margin: 8px 0 18px;
+      line-height: 1.5;
+    }
+    .credits {
+      font-size: 11px;
+      opacity: 0.5;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="start-screen" class="overlay">
+    <div class="panel">
+      <div class="cat-shame">🐈‍⬛</div>
+      <div class="title">고돌이의 새벽 3시</div>
+      <div class="subtitle">집사 몰래 우다다 챌린지</div>
+      <div class="instructions">
+        <div class="row"><span class="icon">📱</span><span>화면을 <b>드래그</b>해서 고돌이 이동</span></div>
+        <div class="row"><span class="icon">🖱️</span><span>PC는 마우스 드래그·방향키도 OK</span></div>
+        <div class="row"><span class="icon">🪴</span><span>물건 툭 쳐서 떨어뜨리면 점수 획득</span></div>
+        <div class="row"><span class="icon">🚨</span><span>소음 게이지가 가득 차면 집사가 깬다</span></div>
+        <div class="row"><span class="icon">🍤</span><span>츄르 먹으면 소음 게이지 뚝 감소</span></div>
+      </div>
+      <button class="btn" id="start-btn">우다다 시작 🐾</button>
+      <div class="credits">60초 안에 최대한 많이 떨어뜨리자!</div>
+    </div>
+  </div>
+
+  <div id="game-over" class="overlay hidden">
+    <div class="panel">
+      <div class="cat-shame" id="cat-emoji">😼</div>
+      <div class="title" id="go-title">집사가 깼다!</div>
+      <div class="subtitle" id="go-sub">거실에 불이 켜지고... 침묵.</div>
+      <div class="final-label">최종 점수</div>
+      <div class="final-score" id="final-score">0</div>
+      <div class="cat-line" id="cat-line">"나 아니야"</div>
+      <button class="btn" id="restart-btn">다시 하기 🐾</button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const startScreen = document.getElementById("start-screen");
+  const gameOverScreen = document.getElementById("game-over");
+  const startBtn = document.getElementById("start-btn");
+  const restartBtn = document.getElementById("restart-btn");
+  const finalScoreEl = document.getElementById("final-score");
+  const catEmojiEl = document.getElementById("cat-emoji");
+  const goTitleEl = document.getElementById("go-title");
+  const goSubEl = document.getElementById("go-sub");
+  const catLineEl = document.getElementById("cat-line");
+
+  let W = 0, H = 0, DPR = 1;
+  let state = "start"; // "start" | "playing" | "gameover"
+  let lastTime = 0;
+
+  // Game state
+  let cat, items, particles, popups, shelves, floorY;
+  let score = 0, noise = 0, timeLeft = 60;
+  let shakeAmount = 0;
+  let churuTimer = 0;
+  let respawnQueue = [];
+
+  // Input
+  let pointerDown = false;
+  let pointerTarget = null;
+  const keys = Object.create(null);
+
+  const ITEM_TYPES = {
+    plant:  { emoji: "🪴", score: 30, noise: 24, crash: "와장창!", size: 40, radius: 24, weight: 1.4 },
+    cup:    { emoji: "🥛", score: 20, noise: 14, crash: "쨍그랑!", size: 32, radius: 18, weight: 1.0 },
+    mug:    { emoji: "☕", score: 20, noise: 15, crash: "챙그랑!", size: 32, radius: 18, weight: 1.0 },
+    clock:  { emoji: "⏰", score: 18, noise: 12, crash: "땡그랑!", size: 32, radius: 18, weight: 1.0 },
+    book:   { emoji: "📚", score: 15, noise: 10, crash: "쿵!",   size: 34, radius: 20, weight: 1.2 },
+    remote: { emoji: "🎮", score: 10, noise: 6,  crash: "탁!",   size: 28, radius: 15, weight: 0.7 },
+    pen:    { emoji: "🖊️", score: 8,  noise: 4,  crash: "툭",    size: 26, radius: 13, weight: 0.5 },
+    churu:  { emoji: "🍤", score: 0,  noise: -35, crash: "냠♡",  size: 34, radius: 18, weight: 0.8, isChuru: true },
+  };
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    buildRoom();
+    if (cat) {
+      cat.x = clamp(cat.x, cat.size * 0.4, W - cat.size * 0.4);
+      cat.y = clamp(cat.y, cat.size * 0.4, floorY - cat.size * 0.2);
+      cat.targetX = cat.x;
+      cat.targetY = cat.y;
+      cat.size = catSize();
+    }
+  }
+
+  function catSize() {
+    return clamp(Math.min(W, H) * 0.09, 44, 78);
+  }
+
+  function buildRoom() {
+    floorY = H * 0.88;
+    // Shelves laid out for portrait screen. Positions in ratios of W and H.
+    // Window occupies right-top strip (~y 112-174); keep top-right shelf below it.
+    shelves = [
+      { x: W * 0.04, y: H * 0.24, w: W * 0.42, h: 9, slots: 3, isTable: false },
+      { x: W * 0.54, y: H * 0.32, w: W * 0.42, h: 9, slots: 3, isTable: false },
+      { x: W * 0.06, y: H * 0.47, w: W * 0.4,  h: 9, slots: 2, isTable: false },
+      { x: W * 0.56, y: H * 0.5,  w: W * 0.38, h: 9, slots: 2, isTable: false },
+      { x: W * 0.12, y: H * 0.68, w: W * 0.76, h: 13, slots: 4, isTable: true },
+    ];
+  }
+
+  function initGameState() {
+    buildRoom();
+    cat = {
+      x: W * 0.5,
+      y: floorY - 40,
+      targetX: W * 0.5,
+      targetY: floorY - 40,
+      size: catSize(),
+      facing: 1,
+    };
+    items = [];
+    particles = [];
+    popups = [];
+    respawnQueue = [];
+    score = 0;
+    noise = 0;
+    timeLeft = 60;
+    shakeAmount = 0;
+    churuTimer = 8;
+    populateShelves();
+  }
+
+  function populateShelves() {
+    for (const shelf of shelves) {
+      const slotW = shelf.w / shelf.slots;
+      for (let i = 0; i < shelf.slots; i++) {
+        // Small random offset within slot
+        const x = shelf.x + slotW * (i + 0.5) + (Math.random() - 0.5) * slotW * 0.35;
+        const type = pickItemType(shelf);
+        spawnItem(type, x, shelf);
+      }
+    }
+  }
+
+  function pickItemType(shelf) {
+    const r = Math.random();
+    if (shelf.isTable) {
+      if (r < 0.22) return "mug";
+      if (r < 0.42) return "cup";
+      if (r < 0.6)  return "remote";
+      if (r < 0.78) return "pen";
+      if (r < 0.9)  return "book";
+      return "clock";
+    }
+    // High shelves: fewer plants (they're heavy — 소음 큼)
+    if (shelf.y < H * 0.3) {
+      if (r < 0.28) return "plant";
+      if (r < 0.5)  return "cup";
+      if (r < 0.7)  return "mug";
+      if (r < 0.88) return "clock";
+      return "book";
+    }
+    // Mid shelves: mixed, less plants
+    if (r < 0.2)  return "plant";
+    if (r < 0.42) return "book";
+    if (r < 0.62) return "cup";
+    if (r < 0.8)  return "clock";
+    return "mug";
+  }
+
+  function spawnItem(type, x, shelf) {
+    const def = ITEM_TYPES[type];
+    items.push({
+      type,
+      def,
+      x,
+      y: shelf.y - def.radius - 2,
+      vx: 0, vy: 0,
+      radius: def.radius,
+      state: "idle",
+      wobble: Math.random() * Math.PI * 2,
+      rotation: 0,
+      rotSpeed: 0,
+      shelf,
+      isChuru: !!def.isChuru,
+      life: def.isChuru ? 8 : Infinity,
+    });
+  }
+
+  function spawnChuru() {
+    // Only spawn if there's no idle churu already
+    if (items.some(it => it.isChuru && it.state === "idle")) return;
+    const shelf = shelves[Math.floor(Math.random() * shelves.length)];
+    const x = shelf.x + 20 + Math.random() * (shelf.w - 40);
+    spawnItem("churu", x, shelf);
+  }
+
+  function startGame() {
+    state = "playing";
+    initGameState();
+    startScreen.classList.add("hidden");
+    gameOverScreen.classList.add("hidden");
+    lastTime = performance.now();
+  }
+
+  function endGame(reason) {
+    if (state !== "playing") return;
+    state = "gameover";
+    finalScoreEl.textContent = score;
+    let title, sub, emoji, line;
+    if (reason === "wake") {
+      title = "집사가 깼다!";
+      sub = "거실에 불이 켜졌다. 침묵…";
+      emoji = "😼";
+      line = randomLine(true);
+    } else {
+      const rank = score >= 300 ? "전설의 우다다" :
+                   score >= 200 ? "완벽한 심야 순찰" :
+                   score >= 100 ? "나쁘지 않은 밤" : "조용한 밤이었네";
+      title = "아침 6시";
+      sub = rank;
+      emoji = score >= 200 ? "😻" : "😺";
+      line = randomLine(false);
+    }
+    goTitleEl.textContent = title;
+    goSubEl.textContent = sub;
+    catEmojiEl.textContent = emoji;
+    catLineEl.textContent = '"' + line + '"';
+    gameOverScreen.classList.remove("hidden");
+  }
+
+  function randomLine(caught) {
+    const caughtLines = [
+      "나 아니야",
+      "몰라, 원래 저기 있었어",
+      "난 그냥 여기 앉아있었어",
+      "그건 중력 문제야, 집사",
+      "…음? 무슨 소리 났어?",
+      "저는 잠결이었어요",
+      "고양이는 원래 이래요",
+    ];
+    const okLines = [
+      "오늘도 완벽한 순찰",
+      "내일 밤도 기대해",
+      "츄르 주세요, 집사",
+      "이 정도면 준수한 편",
+      "냐옹은 아무 말도 하지 않았다",
+    ];
+    const arr = caught ? caughtLines : okLines;
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  // ----- Input handling -----
+  function screenToCanvas(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (state !== "playing") return;
+    e.preventDefault();
+    pointerDown = true;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    pointerTarget = screenToCanvas(e.clientX, e.clientY);
+  }, { passive: false });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (state !== "playing") return;
+    if (!pointerDown) return;
+    e.preventDefault();
+    pointerTarget = screenToCanvas(e.clientX, e.clientY);
+  }, { passive: false });
+
+  const endPointer = (e) => {
+    pointerDown = false;
+    pointerTarget = null;
+  };
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+  canvas.addEventListener("pointerleave", (e) => {
+    if (!pointerDown) return;
+    // Keep drag if user goes off canvas; only clear on true up/cancel
+  });
+
+  window.addEventListener("keydown", (e) => {
+    const k = e.key.toLowerCase();
+    keys[k] = true;
+    if (["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)) {
+      e.preventDefault();
+    }
+    if (state === "start" && (k === "enter" || k === " ")) startGame();
+    else if (state === "gameover" && (k === "enter" || k === " " || k === "r")) startGame();
+  });
+  window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
+
+  startBtn.addEventListener("click", startGame);
+  restartBtn.addEventListener("click", startGame);
+  window.addEventListener("resize", resize);
+  window.addEventListener("orientationchange", () => setTimeout(resize, 100));
+
+  // Prevent iOS double-tap zoom / pull-to-refresh
+  document.addEventListener("gesturestart", (e) => e.preventDefault());
+  document.addEventListener("touchmove", (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+
+  // ----- Update -----
+  function update(dt) {
+    // Keyboard direct input
+    let kdx = 0, kdy = 0;
+    if (keys["arrowleft"] || keys["a"]) kdx -= 1;
+    if (keys["arrowright"] || keys["d"]) kdx += 1;
+    if (keys["arrowup"] || keys["w"]) kdy -= 1;
+    if (keys["arrowdown"] || keys["s"]) kdy += 1;
+
+    if (kdx !== 0 || kdy !== 0) {
+      const n = Math.hypot(kdx, kdy) || 1;
+      const spd = 340;
+      cat.x += (kdx / n) * spd * dt;
+      cat.y += (kdy / n) * spd * dt;
+      cat.targetX = cat.x;
+      cat.targetY = cat.y;
+      if (kdx !== 0) cat.facing = kdx > 0 ? 1 : -1;
+    } else if (pointerDown && pointerTarget) {
+      cat.targetX = pointerTarget.x;
+      cat.targetY = pointerTarget.y;
+    }
+
+    cat.targetX = clamp(cat.targetX, cat.size * 0.4, W - cat.size * 0.4);
+    cat.targetY = clamp(cat.targetY, cat.size * 0.4, floorY - cat.size * 0.15);
+
+    // Smooth chase for touch/mouse
+    const lerp = 1 - Math.exp(-9 * dt);
+    const prevX = cat.x;
+    cat.x += (cat.targetX - cat.x) * lerp;
+    cat.y += (cat.targetY - cat.y) * lerp;
+    const moveDx = cat.x - prevX;
+    if (Math.abs(moveDx) > 0.3) cat.facing = moveDx > 0 ? 1 : -1;
+
+    // Cat vs items collision
+    const catR = cat.size * 0.42;
+    for (const item of items) {
+      if (item.state !== "idle") continue;
+      const dx = item.x - cat.x;
+      const dy = item.y - cat.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < catR + item.radius * 0.9) {
+        knockOff(item, dx, dy);
+      }
+      item.wobble += dt * (item.isChuru ? 4 : 1.5);
+      if (item.isChuru) {
+        item.life -= dt;
+        if (item.life <= 0) item._remove = true;
+      }
+    }
+
+    // Falling items physics
+    for (const item of items) {
+      if (item.state === "falling") {
+        const gravity = 1400 * item.def.weight;
+        item.vy += gravity * dt;
+        item.x += item.vx * dt;
+        item.y += item.vy * dt;
+        item.rotation += item.rotSpeed * dt;
+        if (item.y >= floorY - item.radius * 0.6) {
+          item.y = floorY - item.radius * 0.6;
+          onLand(item);
+          item._remove = true;
+        } else if (item.x < -50 || item.x > W + 50) {
+          item._remove = true;
+        }
+      }
+    }
+
+    // Clean removed items
+    items = items.filter(it => !it._remove);
+
+    // Respawn queue
+    for (let i = respawnQueue.length - 1; i >= 0; i--) {
+      const rq = respawnQueue[i];
+      rq.delay -= dt;
+      if (rq.delay <= 0) {
+        // Pick a slot on the shelf not too close to existing items
+        let x = 0, ok = false;
+        for (let t = 0; t < 10 && !ok; t++) {
+          x = rq.shelf.x + 15 + Math.random() * (rq.shelf.w - 30);
+          ok = !items.some(it => it.state === "idle" && it.shelf === rq.shelf && Math.abs(it.x - x) < 44);
+        }
+        if (ok) spawnItem(pickItemType(rq.shelf), x, rq.shelf);
+        respawnQueue.splice(i, 1);
+      }
+    }
+
+    // Churu appearance
+    churuTimer -= dt;
+    if (churuTimer <= 0) {
+      spawnChuru();
+      churuTimer = 14 + Math.random() * 8;
+    }
+
+    // Noise auto-decay (집사가 다시 잠들기)
+    noise = Math.max(0, noise - 4.5 * dt);
+
+    // Timer
+    timeLeft -= dt;
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      endGame("timeout");
+      return;
+    }
+
+    // Particles
+    for (const p of particles) {
+      p.vy += 700 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.y > floorY) { p.vy *= -0.35; p.y = floorY; p.vx *= 0.6; }
+    }
+    particles = particles.filter(p => p.life > 0);
+
+    // Popups
+    for (const p of popups) {
+      p.y += p.vy * dt;
+      p.vy *= 0.98;
+      p.life -= dt;
+    }
+    popups = popups.filter(p => p.life > 0);
+
+    // Shake decay
+    shakeAmount *= Math.pow(0.001, dt);
+    if (shakeAmount < 0.1) shakeAmount = 0;
+
+    // Game over: noise
+    if (noise >= 100) {
+      endGame("wake");
+    }
+  }
+
+  function knockOff(item, dx, dy) {
+    if (item.isChuru) {
+      onEatChuru(item);
+      item._remove = true;
+      return;
+    }
+    item.state = "falling";
+    const norm = Math.max(20, Math.hypot(dx, dy));
+    item.vx = (dx / norm) * (80 + Math.random() * 80);
+    item.vy = -60 - Math.random() * 60;
+    item.rotSpeed = (Math.random() - 0.5) * 14;
+    // Puff particles at knock-off
+    for (let k = 0; k < 6; k++) {
+      particles.push({
+        x: item.x, y: item.y,
+        vx: (Math.random() - 0.5) * 120,
+        vy: -Math.random() * 100 - 30,
+        life: 0.4, maxLife: 0.4,
+        color: "rgba(255,250,220,0.75)",
+        size: 2 + Math.random() * 2.5,
+      });
+    }
+  }
+
+  function onLand(item) {
+    score += item.def.score;
+    noise = clamp(noise + item.def.noise, 0, 100);
+    shakeAmount = Math.max(shakeAmount, Math.min(18, item.def.noise * 0.6));
+
+    // Crash particles
+    const heavy = item.def.noise > 15;
+    const count = heavy ? 24 : 12;
+    const debrisColor = pickDebrisColor(item.type);
+    for (let i = 0; i < count; i++) {
+      const angle = -Math.PI + Math.random() * Math.PI;
+      const spd = 120 + Math.random() * 220;
+      particles.push({
+        x: item.x, y: item.y,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd,
+        life: 0.5 + Math.random() * 0.5, maxLife: 1,
+        color: debrisColor,
+        size: 2 + Math.random() * 3,
+      });
+    }
+    popups.push({
+      x: item.x, y: item.y - 30,
+      text: item.def.crash,
+      color: heavy ? "#ff6b6b" : "#ffd76e",
+      size: heavy ? 30 : 22,
+      vy: -70,
+      life: 1.2,
+    });
+    popups.push({
+      x: item.x + 20, y: item.y - 60,
+      text: "+" + item.def.score,
+      color: "#8affc0",
+      size: 16,
+      vy: -50,
+      life: 1.0,
+    });
+
+    if (item.shelf) {
+      respawnQueue.push({ shelf: item.shelf, delay: 1.5 + Math.random() * 2 });
+    }
+  }
+
+  function pickDebrisColor(type) {
+    switch (type) {
+      case "plant":  return "#6b4a30";
+      case "cup":    return "#e8f0ff";
+      case "mug":    return "#dcc5a8";
+      case "clock":  return "#c9b47a";
+      case "book":   return "#b26a4a";
+      case "remote": return "#4a4a55";
+      case "pen":    return "#5ab6ff";
+      default:       return "#eeeeee";
+    }
+  }
+
+  function onEatChuru(item) {
+    noise = clamp(noise + item.def.noise, 0, 100);
+    for (let i = 0; i < 18; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const spd = 70 + Math.random() * 120;
+      particles.push({
+        x: item.x, y: item.y,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd,
+        life: 0.8, maxLife: 0.8,
+        color: i % 2 === 0 ? "#ffb84d" : "#ffcb6b",
+        size: 3 + Math.random() * 3,
+        sparkle: true,
+      });
+    }
+    popups.push({
+      x: item.x, y: item.y - 30,
+      text: "냠냠 ♡",
+      color: "#ffb84d",
+      size: 26, vy: -80, life: 1.4,
+    });
+    popups.push({
+      x: item.x, y: item.y - 60,
+      text: "소음 " + item.def.noise,
+      color: "#8affc0",
+      size: 15, vy: -45, life: 1.2,
+    });
+  }
+
+  // ----- Rendering -----
+  function render() {
+    ctx.save();
+    if (shakeAmount > 0.5) {
+      ctx.translate(
+        (Math.random() - 0.5) * shakeAmount,
+        (Math.random() - 0.5) * shakeAmount
+      );
+    }
+
+    // Background gradient
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#0f0725");
+    bg.addColorStop(0.55, "#1b1040");
+    bg.addColorStop(1, "#0a0518");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Moonlight halo
+    ctx.save();
+    const halo = ctx.createRadialGradient(W * 0.82, H * 0.08, 0, W * 0.82, H * 0.08, Math.max(W, H) * 0.65);
+    halo.addColorStop(0, "rgba(164, 184, 255, 0.22)");
+    halo.addColorStop(1, "rgba(164, 184, 255, 0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    // Window
+    drawWindow();
+
+    // Wallpaper subtle dots
+    ctx.save();
+    ctx.globalAlpha = 0.06;
+    ctx.fillStyle = "#c8d2ff";
+    for (let i = 0; i < 40; i++) {
+      const px = (i * 97) % W;
+      const py = ((i * 53) % Math.floor(H * 0.85));
+      ctx.fillRect(px, py, 2, 2);
+    }
+    ctx.restore();
+
+    // Shelves
+    for (const shelf of shelves) drawShelf(shelf);
+
+    // Floor
+    const floorGrad = ctx.createLinearGradient(0, floorY, 0, H);
+    floorGrad.addColorStop(0, "#1c0f30");
+    floorGrad.addColorStop(1, "#0a0518");
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, floorY, W, H - floorY);
+    ctx.strokeStyle = "rgba(255, 200, 240, 0.15)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, floorY);
+    ctx.lineTo(W, floorY);
+    ctx.stroke();
+
+    // Sleeping owner (bottom-center)
+    drawOwner();
+
+    // Items
+    for (const item of items) drawItem(item);
+
+    // Cat
+    drawCat();
+
+    // Particles
+    for (const p of particles) {
+      const alpha = clamp(p.life / (p.maxLife || 1), 0, 1);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      if (p.sparkle) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // Popups
+    for (const p of popups) {
+      const alpha = clamp(p.life, 0, 1);
+      ctx.globalAlpha = alpha;
+      ctx.font = "800 " + p.size + "px -apple-system, 'Apple SD Gothic Neo', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "rgba(0,0,0,0.7)";
+      ctx.strokeText(p.text, p.x, p.y);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, p.x, p.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+
+    // HUD (not shaken). Only render during play / game over.
+    if (state === "playing" || state === "gameover") drawHUD();
+
+    // Danger vignette
+    if (noise > 65) {
+      const intensity = (noise - 65) / 35;
+      const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.014);
+      const glow = intensity * pulse;
+      ctx.save();
+      const grd = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.max(W, H) * 0.72);
+      grd.addColorStop(0, "rgba(255, 60, 60, 0)");
+      grd.addColorStop(1, "rgba(255, 40, 40, " + (0.55 * glow) + ")");
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+  }
+
+  function drawWindow() {
+    // Placed just below the top HUD (which occupies ~y 0..104)
+    const wy = 112;
+    const wh = Math.min(H * 0.08, 62);
+    const ww = W * 0.42;
+    const wx = W - ww - 16;
+    ctx.save();
+    // Sky inside
+    const sky = ctx.createLinearGradient(0, wy, 0, wy + wh);
+    sky.addColorStop(0, "rgba(45, 35, 90, 0.85)");
+    sky.addColorStop(1, "rgba(90, 65, 140, 0.6)");
+    ctx.fillStyle = sky;
+    ctx.fillRect(wx, wy, ww, wh);
+    // Stars
+    ctx.fillStyle = "rgba(255,255,255,0.8)";
+    for (let i = 0; i < 12; i++) {
+      const sx = wx + ((i * 41) % ww);
+      const sy = wy + ((i * 23) % wh);
+      const twinkle = 0.5 + 0.5 * Math.sin(performance.now() * 0.003 + i);
+      ctx.globalAlpha = 0.4 + 0.6 * twinkle;
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+    // Moon
+    ctx.save();
+    ctx.fillStyle = "rgba(255, 240, 190, 0.95)";
+    ctx.shadowColor = "rgba(255, 240, 190, 0.9)";
+    ctx.shadowBlur = 22;
+    ctx.beginPath();
+    ctx.arc(wx + ww * 0.28, wy + wh * 0.42, Math.min(ww, wh) * 0.18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    // Frame
+    ctx.strokeStyle = "rgba(220, 210, 240, 0.4)";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(wx, wy, ww, wh);
+    ctx.beginPath();
+    ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh);
+    ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawShelf(shelf) {
+    ctx.save();
+    // shelf top
+    ctx.fillStyle = "#3c2a55";
+    ctx.fillRect(shelf.x, shelf.y, shelf.w, shelf.h);
+    // top highlight
+    ctx.fillStyle = "#5a3e7a";
+    ctx.fillRect(shelf.x, shelf.y, shelf.w, 2);
+    // under shadow
+    ctx.fillStyle = "rgba(0,0,0,0.4)";
+    ctx.fillRect(shelf.x, shelf.y + shelf.h, shelf.w, 5);
+    // Legs for table
+    if (shelf.isTable) {
+      ctx.fillStyle = "#2c1c45";
+      const legH = floorY - shelf.y - shelf.h;
+      ctx.fillRect(shelf.x + 6, shelf.y + shelf.h, 10, legH);
+      ctx.fillRect(shelf.x + shelf.w - 16, shelf.y + shelf.h, 10, legH);
+      // brace
+      ctx.fillRect(shelf.x + 6, shelf.y + shelf.h + legH * 0.7, shelf.w - 12, 5);
+    } else {
+      // wall bracket shadow
+      ctx.fillStyle = "rgba(0,0,0,0.25)";
+      ctx.fillRect(shelf.x + 4, shelf.y + shelf.h + 2, shelf.w - 8, 2);
+    }
+    ctx.restore();
+  }
+
+  function drawOwner() {
+    ctx.save();
+    const ox = W * 0.5;
+    const oy = H * 0.96;
+    const size = clamp(Math.min(W, H) * 0.09, 42, 72);
+    ctx.font = size + "px serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.globalAlpha = 0.9;
+    let face = "😴";
+    if (noise > 85) face = "😳";
+    else if (noise > 70) face = "😨";
+    else if (noise > 40) face = "😑";
+    ctx.fillText(face, ox, oy - 6);
+    // Zzz above head when calm
+    if (noise < 60) {
+      ctx.font = Math.round(size * 0.35) + "px serif";
+      const t = performance.now() * 0.001;
+      const zAlpha = 0.5 + 0.3 * Math.sin(t * 2);
+      ctx.globalAlpha = zAlpha;
+      ctx.fillText("💤", ox + size * 0.55 + Math.sin(t) * 4, oy - size * 0.5 - ((t * 18) % 18));
+    }
+    ctx.restore();
+  }
+
+  function drawItem(item) {
+    ctx.save();
+    ctx.translate(item.x, item.y);
+    if (item.state === "idle") {
+      const wob = Math.sin(item.wobble) * (item.isChuru ? 0.18 : 0.03);
+      ctx.rotate(wob);
+      if (item.isChuru) {
+        ctx.save();
+        ctx.shadowColor = "rgba(255, 184, 77, 0.9)";
+        ctx.shadowBlur = 14 + Math.sin(item.wobble * 2) * 4;
+        drawItemEmoji(item);
+        ctx.restore();
+        // Life bar
+        if (item.life < 3.5) {
+          ctx.save();
+          ctx.globalAlpha = 0.7;
+          ctx.fillStyle = "rgba(0,0,0,0.5)";
+          ctx.fillRect(-16, item.radius + 6, 32, 4);
+          ctx.fillStyle = "#ffb84d";
+          ctx.fillRect(-16, item.radius + 6, 32 * (item.life / 3.5), 4);
+          ctx.restore();
+        }
+      } else {
+        drawItemEmoji(item);
+      }
+    } else {
+      ctx.rotate(item.rotation);
+      drawItemEmoji(item);
+    }
+    ctx.restore();
+  }
+
+  function drawItemEmoji(item) {
+    ctx.font = item.def.size + "px serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(item.def.emoji, 0, 0);
+  }
+
+  function drawCat() {
+    ctx.save();
+    const bob = Math.sin(performance.now() * 0.008) * 2;
+    ctx.translate(cat.x, cat.y + bob);
+    // Shadow
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = "#000";
+    ctx.beginPath();
+    ctx.ellipse(0, cat.size * 0.48, cat.size * 0.32, cat.size * 0.08, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    // Facing flip
+    ctx.scale(cat.facing, 1);
+    ctx.font = cat.size + "px serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    let emoji = "🐈‍⬛";
+    if (noise >= 90) emoji = "🙀";
+    else if (noise >= 65) emoji = "😾";
+    else {
+      const dx = cat.targetX - cat.x;
+      const dy = cat.targetY - cat.y;
+      const spd = Math.hypot(dx, dy);
+      if (spd > 40) emoji = "😼";
+    }
+    ctx.fillText(emoji, 0, 0);
+    ctx.restore();
+  }
+
+  function drawHUD() {
+    // Top bar background
+    ctx.save();
+    const topPad = 10;
+    // Score box
+    const scoreW = 118;
+    ctx.fillStyle = "rgba(10, 5, 24, 0.65)";
+    roundRectPath(12, topPad, scoreW, 46, 12);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 210, 100, 0.25)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.font = "600 11px -apple-system, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "#ffd76e";
+    ctx.fillText("점수", 22, topPad + 6);
+    ctx.font = "800 22px -apple-system, sans-serif";
+    ctx.fillStyle = "#fff";
+    ctx.fillText(String(score), 22, topPad + 20);
+
+    // Time box
+    const timeW = 118;
+    const timeX = W - timeW - 12;
+    ctx.fillStyle = "rgba(10, 5, 24, 0.65)";
+    roundRectPath(timeX, topPad, timeW, 46, 12);
+    ctx.fill();
+    ctx.strokeStyle = timeLeft < 10 ? "rgba(255, 90, 90, 0.6)" : "rgba(138, 255, 192, 0.3)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.font = "600 11px -apple-system, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillStyle = timeLeft < 10 ? "#ff8080" : "#8affc0";
+    ctx.fillText("남은 시간", timeX + timeW - 10, topPad + 6);
+    ctx.font = "800 22px -apple-system, sans-serif";
+    ctx.fillStyle = "#fff";
+    ctx.fillText(Math.ceil(timeLeft) + "초", timeX + timeW - 10, topPad + 20);
+
+    // Noise gauge (below top bars)
+    const gy = topPad + 46 + 12;
+    const gh = 22;
+    const gx = 20;
+    const gw = W - 40;
+    // label + percent
+    ctx.font = "700 12px -apple-system, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "bottom";
+    const dangerText = noise > 85 ? "  😱 위험!" : noise > 65 ? "  ⚠️ 조심" : "";
+    ctx.fillStyle = noise > 65 ? "#ff8b8b" : "rgba(255,255,255,0.85)";
+    ctx.fillText("🔊 소음" + dangerText, gx, gy - 4);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "rgba(255,255,255,0.6)";
+    ctx.fillText(Math.round(noise) + " / 100", gx + gw, gy - 4);
+
+    // Bar bg
+    ctx.fillStyle = "rgba(10, 5, 24, 0.7)";
+    roundRectPath(gx, gy, gw, gh, gh / 2);
+    ctx.fill();
+
+    // Bar fill
+    const ratio = clamp(noise / 100, 0, 1);
+    if (ratio > 0.01) {
+      const fillGrad = ctx.createLinearGradient(gx, 0, gx + gw, 0);
+      fillGrad.addColorStop(0, "#8affc0");
+      fillGrad.addColorStop(0.55, "#ffd76e");
+      fillGrad.addColorStop(1, "#ff4b4b");
+      ctx.save();
+      roundRectPath(gx + 2, gy + 2, Math.max(gh - 4, (gw - 4) * ratio), gh - 4, (gh - 4) / 2);
+      ctx.clip();
+      ctx.fillStyle = fillGrad;
+      ctx.fillRect(gx, gy, gw, gh);
+      ctx.restore();
+    }
+    // Border
+    ctx.strokeStyle = "rgba(255,255,255,0.25)";
+    ctx.lineWidth = 1.5;
+    roundRectPath(gx, gy, gw, gh, gh / 2);
+    ctx.stroke();
+
+    // Danger tick marks
+    ctx.strokeStyle = "rgba(255,255,255,0.3)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(gx + gw * 0.65, gy + 3); ctx.lineTo(gx + gw * 0.65, gy + gh - 3);
+    ctx.moveTo(gx + gw * 0.85, gy + 3); ctx.lineTo(gx + gw * 0.85, gy + gh - 3);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function roundRectPath(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function clamp(v, min, max) {
+    return v < min ? min : v > max ? max : v;
+  }
+
+  // Main loop
+  function loop(now) {
+    let dt = (now - lastTime) / 1000;
+    if (!isFinite(dt) || dt < 0) dt = 0;
+    if (dt > 0.05) dt = 0.05;
+    lastTime = now;
+    if (state === "playing") update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // Boot: initialize preview state so start-screen has an animated background
+  resize();
+  initGameState();
+  lastTime = performance.now();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
